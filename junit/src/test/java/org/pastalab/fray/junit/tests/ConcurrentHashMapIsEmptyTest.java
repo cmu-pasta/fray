@@ -1,6 +1,6 @@
 package org.pastalab.fray.junit.tests;
 
-import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
+import static org.junit.platform.engine.discovery.DiscoverySelectors.selectMethod;
 import static org.junit.platform.testkit.engine.EventConditions.event;
 import static org.junit.platform.testkit.engine.EventConditions.finishedWithFailure;
 import static org.junit.platform.testkit.engine.EventConditions.test;
@@ -14,8 +14,19 @@ import org.junit.platform.testkit.engine.EngineTestKit;
 public class ConcurrentHashMapIsEmptyTest {
   @Test
   void detectsFalseEmptyResult() {
+    assertFailsWithFalseEmpty("isEmptyWhileAKeyIsPresent");
+  }
+
+  @Test
+  void replaysFalseEmptyResult() {
+    assertFailsWithFalseEmpty("replayIsEmptyWhileAKeyIsPresent");
+  }
+
+  private static void assertFailsWithFalseEmpty(String method) {
     EngineTestKit.engine("junit-jupiter")
-        .selectors(selectClass(org.pastalab.fray.junit.internal.ConcurrentHashMapIsEmptyTest.class))
+        .selectors(
+            selectMethod(
+                org.pastalab.fray.junit.internal.ConcurrentHashMapIsEmptyTest.class, method))
         .execute()
         .testEvents()
         .failed()
@@ -23,7 +34,7 @@ public class ConcurrentHashMapIsEmptyTest {
         .haveExactly(
             1,
             event(
-                test("isEmptyWhileAKeyIsPresent"),
+                test(method),
                 finishedWithFailure(
                     instanceOf(AssertionError.class),
                     message(text -> text.startsWith(FALSE_EMPTY_MESSAGE)))));
