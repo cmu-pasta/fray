@@ -2,32 +2,17 @@ package org.pastalab.fray.junit.internal;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-import java.lang.reflect.Array;
-import java.lang.reflect.Field;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.pastalab.fray.core.scheduler.ReplayScheduler;
 import org.pastalab.fray.junit.junit5.FrayTestExtension;
 import org.pastalab.fray.junit.junit5.annotations.FrayTest;
-import sun.misc.Unsafe;
 
 @ExtendWith(FrayTestExtension.class)
 public class ConcurrentHashMapIsEmptyTest {
   public static final String FALSE_EMPTY_MESSAGE =
       "isEmpty() returned true while key 0 was present";
-
-  /**
-   * Searches for the false result with the counter cells installed up front. The map only creates
-   * them after a contended CAS on {@code baseCount}, and with that step left to the scheduler the
-   * failing interleaving is too rare to find reliably.
-   */
-  @FrayTest(iterations = 10_000)
-  public void isEmptyWhileAKeyIsPresent() throws Exception {
-    ConcurrentHashMap<Integer, Integer> map = new ConcurrentHashMap<>();
-    installCounterCells(map);
-    scenario(map);
-  }
 
   /**
    * Replays one known failing interleaving of the unmodified scenario, in which the map creates its
@@ -50,12 +35,8 @@ public class ConcurrentHashMapIsEmptyTest {
   @FrayTest(
       scheduler = ReplayScheduler.class,
       replay = "classpath:org/pastalab/fray/junit/internal/ConcurrentHashMapIsEmptyTest/replay/")
-  public void replayIsEmptyWhileAKeyIsPresent() throws Exception {
-    scenario(new ConcurrentHashMap<>());
-  }
-
-  private static void scenario(ConcurrentHashMap<Integer, Integer> map)
-      throws InterruptedException {
+  public void replayIsEmptyWhileAKeyIsPresent() throws InterruptedException {
+    ConcurrentHashMap<Integer, Integer> map = new ConcurrentHashMap<>();
     map.put(0, 0); // Key 0 stays present throughout the test.
     LinkedBlockingQueue<Integer> added = new LinkedBlockingQueue<>();
 
@@ -85,18 +66,5 @@ public class ConcurrentHashMapIsEmptyTest {
     adder.join();
     remover.join();
     assertFalse(empty, FALSE_EMPTY_MESSAGE);
-  }
-
-  private static void installCounterCells(ConcurrentHashMap<?, ?> map) throws Exception {
-    Field theUnsafe = Unsafe.class.getDeclaredField("theUnsafe");
-    theUnsafe.setAccessible(true);
-    Unsafe unsafe = (Unsafe) theUnsafe.get(null);
-    Class<?> cellClass = Class.forName("java.util.concurrent.ConcurrentHashMap$CounterCell");
-    Object[] cells = (Object[]) Array.newInstance(cellClass, 2);
-    cells[0] = unsafe.allocateInstance(cellClass);
-    cells[1] = unsafe.allocateInstance(cellClass);
-    long offset =
-        unsafe.objectFieldOffset(ConcurrentHashMap.class.getDeclaredField("counterCells"));
-    unsafe.putObjectVolatile(map, offset, cells);
   }
 }

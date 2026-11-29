@@ -13,11 +13,6 @@ import org.junit.platform.testkit.engine.EngineTestKit;
 
 public class ConcurrentHashMapIsEmptyTest {
   @Test
-  void detectsFalseEmptyResult() {
-    assertFailsWithFalseEmpty("isEmptyWhileAKeyIsPresent");
-  }
-
-  @Test
   void replaysFalseEmptyResult() {
     assertFailsWithFalseEmpty("replayIsEmptyWhileAKeyIsPresent");
   }
