@@ -17,6 +17,7 @@ import org.pastalab.fray.core.randomness.Randomness
 import org.pastalab.fray.core.scheduler.ReplayScheduler
 import org.pastalab.fray.core.scheduler.SURWScheduler
 import org.pastalab.fray.junit.Common.getPath
+import org.pastalab.fray.junit.SchedulerFactory
 import org.pastalab.fray.junit.junit5.annotations.FrayTest
 
 class FrayTestRunExtension : InvocationInterceptor {
@@ -56,13 +57,19 @@ class FrayTestRunExtension : InvocationInterceptor {
                 ReplayScheduler(scheduleRecordings, recordedRandom)
               } else {
                 // Reconstruct the scheduler from the annotated class, fed the recorded randomness.
-                frayTestAnnotation.scheduler.java
-                    .getConstructor(Randomness::class.java)
-                    .newInstance(recordedRandom)
+                SchedulerFactory.create(
+                    frayTestAnnotation.scheduler,
+                    frayTestAnnotation.schedulerOptions,
+                    recordedRandom,
+                )
               }
           Pair(scheduler, ControlledRandomProvider())
         } else {
-          val scheduler = frayTestAnnotation.scheduler.java.getConstructor().newInstance()
+          val scheduler =
+              SchedulerFactory.create(
+                  frayTestAnnotation.scheduler,
+                  frayTestAnnotation.schedulerOptions,
+              )
           Pair(scheduler, ControlledRandomProvider())
         }
 

@@ -37,6 +37,7 @@ import org.pastalab.fray.core.concurrency.operations.InterruptionType
 import org.pastalab.fray.core.controllers.RunFinishedHandler
 import org.pastalab.fray.core.controllers.TimeController
 import org.pastalab.fray.core.scheduler.FrayIdeaPluginScheduler
+import org.pastalab.fray.core.utils.FieldOffsets
 import org.pastalab.fray.core.utils.HelperThread
 import org.pastalab.fray.core.utils.SynchronizationManager
 import org.pastalab.fray.core.utils.Utils.mustBeCaught
@@ -932,6 +933,13 @@ class RunContext(val config: Configuration) {
   ) = mustBeCaught {
     if (!config.executionInfo.interleaveMemoryOps && !volatileManager.isVolatile(owner, name))
         return@mustBeCaught
+    // Identify an instance field the same way as [unsafeOperation] does, so that a plain access
+    // and an Unsafe/VarHandle access to the same field are seen as touching the same resource.
+    val offset = if (obj != null) FieldOffsets.offsetOf(obj.javaClass, owner, name) else null
+    if (obj != null && offset != null) {
+      memoryOperation((31 * System.identityHashCode(obj)) + offset.toInt(), type)
+      return@mustBeCaught
+    }
     val objHash = if (obj != null) System.identityHashCode(obj) else owner.hashCode()
     val combinedHash = 31 * (31 + objHash) + name.hashCode()
     memoryOperation(combinedHash, type)
@@ -1270,7 +1278,9 @@ class RunContext(val config: Configuration) {
         }
     val observers = config.scheduleObservers
     if (observers.isNotEmpty()) {
-      observers.forEach { it.onNewSchedule(registeredThreads.values, nextThread) }
+      observers.forEach {
+        it.onNewSchedule(enabledOperations, registeredThreads.values, nextThread)
+      }
     }
     currentThreadId = nextThread.thread.id
     nextThread.state = ThreadState.Running

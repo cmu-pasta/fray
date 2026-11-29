@@ -19,8 +19,16 @@ class ScheduleRecorder : ScheduleObserver<ThreadContext>, TestStatusObserver {
     // No-op for schedule recorder
   }
 
-  override fun onNewSchedule(allThreads: Collection<ThreadContext>, scheduled: ThreadContext) {
-    val enabled = allThreads.map { it.index }.toList()
+  override fun onNewSchedule(
+      enabledThreads: List<ThreadContext>,
+      allThreads: Collection<ThreadContext>,
+      scheduled: ThreadContext,
+  ) {
+    // Only steps where the scheduler had a choice are recorded: a step with a single enabled
+    // thread has one possible outcome, and how many of those happen (e.g. in test framework code
+    // around the test body) varies between runs.
+    if (enabledThreads.size <= 1) return
+    val enabled = enabledThreads.map { it.index }
     val scheduledIndex = scheduled.index
     val recording =
         ScheduleRecording(scheduledIndex, enabled, scheduled.pendingOperation.javaClass.name)
@@ -32,6 +40,9 @@ class ScheduleRecorder : ScheduleObserver<ThreadContext>, TestStatusObserver {
   override fun onExecutionDone(bugFound: Throwable?) {}
 
   override fun saveToReportFolder(path: Path) {
-    (path / "recording.json").writeText(Json.encodeToString(recordings))
+    // Serializing can itself reach a scheduling point, which appends to `recordings`, so encode a
+    // snapshot.
+    val snapshot = recordings.toList()
+    (path / "recording.json").writeText(Json.encodeToString(snapshot))
   }
 }

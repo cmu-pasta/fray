@@ -28,7 +28,11 @@ private class StubCoverage : TimelineCoverage {
 
   override fun onExecutionStart() {}
 
-  override fun onNewSchedule(allThreads: Collection<ThreadContext>, scheduled: ThreadContext) {}
+  override fun onNewSchedule(
+      enabledThreads: List<ThreadContext>,
+      allThreads: Collection<ThreadContext>,
+      scheduled: ThreadContext,
+  ) {}
 
   override fun onContextSwitch(current: ThreadContext, next: ThreadContext) {}
 

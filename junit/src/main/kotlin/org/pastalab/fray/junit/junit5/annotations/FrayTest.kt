@@ -17,9 +17,18 @@ import org.pastalab.fray.core.scheduler.Scheduler
 )
 @Tag("FrayTest")
 @TestTemplate
+@Deprecated(
+    message = "ConcurrencyTest will be removed. Use FrayTest instead.",
+    replaceWith = ReplaceWith("FrayTest", "org.pastalab.fray.junit.junit5.annotations.FrayTest"),
+)
 annotation class ConcurrencyTest(
     val iterations: Int = 1000,
     val scheduler: KClass<out Scheduler> = POSScheduler::class,
+    /**
+     * Scheduler-specific settings as `key=value` entries, e.g. `"numSwitchPoints=5"` for
+     * `PCTScheduler`.
+     */
+    val schedulerOptions: Array<String> = [],
     val networkDelegateType: NetworkDelegateType = NetworkDelegateType.NONE,
     val systemTimeDelegateType: SystemTimeDelegateType = SystemTimeDelegateType.NONE,
     val sleepAsYield: Boolean = false,
@@ -49,6 +58,11 @@ annotation class ConcurrencyTest(
 annotation class FrayTest(
     val iterations: Int = 1000,
     val scheduler: KClass<out Scheduler> = POSScheduler::class,
+    /**
+     * Scheduler-specific settings as `key=value` entries, e.g. `"numSwitchPoints=5"` for
+     * `PCTScheduler`.
+     */
+    val schedulerOptions: Array<String> = [],
     val networkDelegateType: NetworkDelegateType = NetworkDelegateType.NONE,
     val systemTimeDelegateType: SystemTimeDelegateType = SystemTimeDelegateType.NONE,
     val virtualTimeDelta: Long = 100_000L,

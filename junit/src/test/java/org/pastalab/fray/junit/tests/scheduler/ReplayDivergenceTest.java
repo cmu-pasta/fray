@@ -39,7 +39,7 @@ public class ReplayDivergenceTest {
             .orElseThrow();
     assertInstanceOf(IllegalStateException.class, failure);
     assertEquals(
-        "Replay diverged at recording index 0: scheduled thread 9999 is not runnable; runnable threads: [0]",
+        "Replay diverged at recording index 0: scheduled thread 9999 is not runnable; runnable threads: [0, 1]",
         failure.getMessage());
   }
 }

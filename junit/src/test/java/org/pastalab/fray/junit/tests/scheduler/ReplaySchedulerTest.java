@@ -5,13 +5,11 @@ import static org.junit.platform.testkit.engine.EventConditions.event;
 import static org.junit.platform.testkit.engine.EventConditions.finishedWithFailure;
 import static org.junit.platform.testkit.engine.EventConditions.test;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.platform.testkit.engine.EngineTestKit;
 
 public class ReplaySchedulerTest {
   @Test
-  @Disabled
   public void testBankAccountReplay() {
     EngineTestKit.engine("junit-jupiter")
         .selectors(

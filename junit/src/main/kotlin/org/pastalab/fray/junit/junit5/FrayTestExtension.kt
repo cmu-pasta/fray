@@ -25,6 +25,7 @@ import org.pastalab.fray.core.randomness.Randomness
 import org.pastalab.fray.core.scheduler.ReplayScheduler
 import org.pastalab.fray.core.scheduler.SURWScheduler
 import org.pastalab.fray.junit.Common.getPath
+import org.pastalab.fray.junit.SchedulerFactory
 import org.pastalab.fray.junit.junit5.annotations.ConcurrencyTest
 import org.pastalab.fray.junit.junit5.annotations.FrayTest
 
@@ -91,13 +92,16 @@ class FrayTestExtension : TestTemplateInvocationContextProvider {
                 ReplayScheduler(scheduleRecordings, recordedRandom)
               } else {
                 // Reconstruct the scheduler from the annotated class, fed the recorded randomness.
-                concurrencyTest.scheduler.java
-                    .getConstructor(Randomness::class.java)
-                    .newInstance(recordedRandom)
+                SchedulerFactory.create(
+                    concurrencyTest.scheduler,
+                    concurrencyTest.schedulerOptions,
+                    recordedRandom,
+                )
               }
           Pair(scheduler, ControlledRandomProvider())
         } else {
-          val scheduler = concurrencyTest.scheduler.java.getConstructor().newInstance()
+          val scheduler =
+              SchedulerFactory.create(concurrencyTest.scheduler, concurrencyTest.schedulerOptions)
           Pair(scheduler, ControlledRandomProvider())
         }
     val timelineCoverageType =

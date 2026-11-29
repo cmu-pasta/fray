@@ -21,21 +21,36 @@ class ReplaySchedulerTest {
   fun reportsDivergenceWhenRecordedThreadIsNotRunnable() {
     val scheduler =
         ReplayScheduler(
-            listOf(ScheduleRecording(1, listOf(1), ""), ScheduleRecording(2, listOf(2), ""))
+            listOf(ScheduleRecording(1, listOf(0, 1), ""), ScheduleRecording(2, listOf(0, 1), ""))
         )
+    val context = context(scheduler)
+    try {
+      val main = ThreadContext(Thread(), 0, context, -1)
+      val thread = ThreadContext(Thread(), 1, context, 0)
+      val threads = listOf(main, thread)
+      assertSame(thread, scheduler.scheduleNextOperation(threads, threads))
+      val error =
+          assertFailsWith<IllegalStateException> {
+            scheduler.scheduleNextOperation(threads, threads)
+          }
+      assertEquals(
+          "Replay diverged at recording index 1: scheduled thread 2 is not runnable; runnable threads: [0, 1]",
+          error.message,
+      )
+      assertEquals(1, scheduler.index)
+    } finally {
+      context.shutDown()
+    }
+  }
+
+  @Test
+  fun doesNotConsumeRecordingWhenOnlyOneThreadIsRunnable() {
+    val scheduler = ReplayScheduler(listOf(ScheduleRecording(2, listOf(0, 1), "")))
     val context = context(scheduler)
     try {
       val thread = ThreadContext(Thread(), 1, context, 0)
       assertSame(thread, scheduler.scheduleNextOperation(listOf(thread), listOf(thread)))
-      val error =
-          assertFailsWith<IllegalStateException> {
-            scheduler.scheduleNextOperation(listOf(thread), listOf(thread))
-          }
-      assertEquals(
-          "Replay diverged at recording index 1: scheduled thread 2 is not runnable; runnable threads: [1]",
-          error.message,
-      )
-      assertEquals(1, scheduler.index)
+      assertEquals(0, scheduler.index)
     } finally {
       context.shutDown()
     }

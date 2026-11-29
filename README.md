@@ -42,10 +42,6 @@ public class SimpleTest {
 
 ```
 
-**Note:** The Fray debugger IDE plugin currently only supports tests annotated with `@ConcurrencyTest`. If you
-want to use the debugger, follow the instructions in `docs/IDE.md` and use `@ConcurrencyTest` instead of
-`@FrayTest` for now.
-
 ## Other Testing Frameworks
 
 Fray can be used with other testing frameworks as well. You may use the `FrayInTestLauncher`
