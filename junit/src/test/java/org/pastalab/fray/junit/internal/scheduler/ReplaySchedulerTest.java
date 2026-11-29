@@ -4,7 +4,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.pastalab.fray.core.scheduler.ReplayScheduler;
 import org.pastalab.fray.junit.junit5.FrayTestExtension;
-import org.pastalab.fray.junit.junit5.annotations.ConcurrencyTest;
+import org.pastalab.fray.junit.junit5.annotations.FrayTest;
 
 @ExtendWith(FrayTestExtension.class)
 public class ReplaySchedulerTest {
@@ -18,7 +18,7 @@ public class ReplaySchedulerTest {
     }
   }
 
-  @ConcurrencyTest(
+  @FrayTest(
       scheduler = ReplayScheduler.class,
       replay =
           "classpath:org/pastalab/fray/junit/internal/scheduler/ReplaySchedulerTest/recording/")

@@ -14,7 +14,11 @@ class ResourceOrderingCoverage(private val minThreads: Int = 2) : TimelineCovera
     tracker = ResourceTracker()
   }
 
-  override fun onNewSchedule(allThreads: Collection<ThreadContext>, scheduled: ThreadContext) {
+  override fun onNewSchedule(
+      enabledThreads: List<ThreadContext>,
+      allThreads: Collection<ThreadContext>,
+      scheduled: ThreadContext,
+  ) {
     val operation = scheduled.pendingOperation
     if (operation is RacingOperation) {
       tracker.recordAccess(operation.resource, scheduled.index)

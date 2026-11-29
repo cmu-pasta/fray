@@ -23,13 +23,18 @@ class ScheduleVerifier(val schedules: List<ScheduleRecording>) :
     // No-op for schedule verifier
   }
 
-  override fun onNewSchedule(allThreads: Collection<ThreadContext>, scheduled: ThreadContext) {
-    if (index >= schedules.size) {
+  override fun onNewSchedule(
+      enabledThreads: List<ThreadContext>,
+      allThreads: Collection<ThreadContext>,
+      scheduled: ThreadContext,
+  ) {
+    // Recordings only contain steps where the scheduler had a choice, see ScheduleRecorder.
+    if (enabledThreads.size <= 1 || index >= schedules.size) {
       return
     }
     val recording = schedules[index]
     val scheduledIndex = scheduled.index
-    val enabled = allThreads.map { it.index }.toList()
+    val enabled = enabledThreads.map { it.index }
     val operation = scheduled.pendingOperation.javaClass.name
     if (recording.scheduled != scheduledIndex) {
       throw IllegalStateException(

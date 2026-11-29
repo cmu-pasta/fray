@@ -15,7 +15,8 @@ class ReplayScheduler(
       threads: List<ThreadContext>,
       allThreads: Collection<ThreadContext>,
   ): ThreadContext {
-    if (index >= recording.size) {
+    // Recordings only contain steps with more than one runnable thread, see ScheduleRecorder.
+    if (threads.size == 1 || index >= recording.size) {
       return threads[0]
     }
     val rec = recording[index]

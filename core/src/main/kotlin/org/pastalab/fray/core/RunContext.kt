@@ -1278,7 +1278,9 @@ class RunContext(val config: Configuration) {
         }
     val observers = config.scheduleObservers
     if (observers.isNotEmpty()) {
-      observers.forEach { it.onNewSchedule(registeredThreads.values, nextThread) }
+      observers.forEach {
+        it.onNewSchedule(enabledOperations, registeredThreads.values, nextThread)
+      }
     }
     currentThreadId = nextThread.thread.id
     nextThread.state = ThreadState.Running

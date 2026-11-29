@@ -36,9 +36,11 @@ class ConcurrencyTestRunExtension(
         frayContext.config.networkDelegateType.produce(frayContext, synchronizer)
     Runtime.LOCK_DELEGATE = RuntimeDelegate(frayContext, synchronizer)
     Runtime.start()
-    val result = invocation.proceed()
-    Runtime.onSkipPrimitive("JUnit internal")
-    return result
+    try {
+      return invocation.proceed()
+    } finally {
+      Runtime.onSkipPrimitive(JUNIT_INTERNAL)
+    }
   }
 
   override fun interceptTestTemplateMethod(
@@ -46,8 +48,28 @@ class ConcurrencyTestRunExtension(
       invocationContext: ReflectiveInvocationContext<Method?>?,
       extensionContext: ExtensionContext?,
   ) {
-    Runtime.onSkipPrimitiveDone("JUnit internal")
-    invocation?.proceed()
+    runUnderFray { invocation?.proceed() }
+  }
+
+  override fun interceptAfterEachMethod(
+      invocation: InvocationInterceptor.Invocation<Void?>?,
+      invocationContext: ReflectiveInvocationContext<Method?>?,
+      extensionContext: ExtensionContext?,
+  ) {
+    runUnderFray { invocation?.proceed() }
+  }
+
+  /**
+   * Runs user code under Fray's control. Everything else between the test class constructor and
+   * [afterEach] is JUnit's own code, which Fray must not schedule or record.
+   */
+  private fun runUnderFray(block: () -> Unit) {
+    Runtime.onSkipPrimitiveDone(JUNIT_INTERNAL)
+    try {
+      block()
+    } finally {
+      Runtime.onSkipPrimitive(JUNIT_INTERNAL)
+    }
   }
 
   override fun afterEach(context: ExtensionContext) {
@@ -55,6 +77,7 @@ class ConcurrencyTestRunExtension(
       handleError(context.executionException.get(), context.displayName)
     }
     try {
+      Runtime.onSkipPrimitiveDone(JUNIT_INTERNAL)
       Runtime.onMainExit()
     } finally {
       Runtime.resetAllDelegate()
@@ -88,5 +111,9 @@ class ConcurrencyTestRunExtension(
 
   override fun afterAll(context: ExtensionContext?) {
     frayContext.shutDown()
+  }
+
+  companion object {
+    private const val JUNIT_INTERNAL = "JUnit internal"
   }
 }

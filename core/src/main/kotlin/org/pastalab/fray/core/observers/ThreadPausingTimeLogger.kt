@@ -7,7 +7,11 @@ import org.pastalab.fray.rmi.ScheduleObserver
 class ThreadPausingTimeLogger(val logger: FrayLogger) : ScheduleObserver<ThreadContext> {
   val threadLastScheduledTime = mutableMapOf<Long, Long>()
 
-  override fun onNewSchedule(allThreads: Collection<ThreadContext>, scheduled: ThreadContext) {}
+  override fun onNewSchedule(
+      enabledThreads: List<ThreadContext>,
+      allThreads: Collection<ThreadContext>,
+      scheduled: ThreadContext,
+  ) {}
 
   override fun onContextSwitch(current: ThreadContext, next: ThreadContext) {
     val currentThreadId = current.thread.id
